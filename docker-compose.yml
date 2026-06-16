@@ -1,0 +1,109 @@
+# Docker Compose for FER-AutoEvolve stack
+version: '3.8'
+name: fer-autoevolve
+services:
+  snake-game:
+    build:
+      context: ../snake-game
+      dockerfile: Dockerfile
+      target: volume-source
+      args:
+        GAME_PORT: 8000
+        GAME_FARSEER_API_ENDPOINT: http://localhost:3000/suggest-level # this is running outside the docker network, so it has to go from the host network
+        TELEMETRY_SYSTEM_ENABLED: "true"
+    volumes:
+      - snake-game-codebase:/app:rw
+    ports:
+      - "8000:8000"
+
+  code-overseer:
+    build:
+      context: ../code-overseer
+      dockerfile: Dockerfile
+      target: base
+      args:
+        CODEBASE_DESCRIPTION: "This snake game codebase is built with TypeScript and leverages Vite for fast development and bundling, Jest for unit testing, and ESLint for code linting. The architecture follows the Entity-Component-System (ECS) pattern, separating game logic into entities (game objects like the snake, food, and walls), components (data containers such as position, direction, and render information), and systems (logic processors that operate on entities with specific components, e.g., movement, collision, rendering, food spawning, and more).  The codebase employs the command pattern to encapsulate actions (such as moving the snake, growing, spawning food, marking food as eaten, increasing/decreasing score, and ending the game) and the factory pattern for creating entities and systems, promoting modularity and extensibility.  Core ECS implementation resides in `src/ECS` (including `Entity`, `Component`, `System`, and `EcsController`). Game entities are defined in `src/Entities`, with their associated data components in `src/Components`. Game logic systems are in `src/Systems`, now including advanced features such as game stats tracking and telemetry. Commands are encapsulated in `src/Commands`, supporting a wide range of game actions. Shared resources and managers (such as `App`, `EntityManager`, `LevelTileMap`, `GameStats`, and `Telemetry`) are in `src/Resources`.  Game sprites and images are stored in `/assets`, and unit tests for core logic are in the `tests` directory. Game settings are managed in `src/Settings.ts`.  The main file (`src/main.ts`) serves as the entry point, handling initial configuration, PixiJS application setup, texture loading, and DOM integration. The orchestration of game systems, entities, and resources is handled in `src/GameSetup.ts`, which is responsible for creating, initializing, and registering all core systems (rendering, map positioning, movement, snake movement, snake growing, food spawning, collision detection, end game logic, game stats tracking/rendering, and telemetry), entities (snake, food, walls), and resources with the ECS controller. Wall entities are generated along the edges of the tile map using helpers from `LevelSetup`.  The main game loop is established via the PixiJS ticker, updating all systems at regular intervals. Keyboard event listeners handle WASD input, translating key presses into movement commands for the snake.  This modular structure allows for easy extension of game features: new systems can be added by implementing the `System` interface and registering them in `src/GameSetup.ts`; new entities and components can be defined and managed through the entity manager and factories. The ECS controller coordinates the update cycle, ensuring that all systems operate in the correct order and interact with the appropriate entities and resources.  **IMPORTANT:** All new systems/entities MUST be registered in `src/GameSetup.ts`."
+        CODE_COMMAND_STRATEGY: "update_file"
+        PROMPTING_PROVIDER: "gpt_oss_120b"
+        PROMPTING_URL: ""
+        PROMPTING_API_KEY: ""
+        PROMPTING_MODEL: ""
+        PROMPTING_TEMPERATURE: "0.2"
+        PROMPTING_MAX_TOKENS: "7000"
+        PROMPTING_TOP_P: "1.0"
+        PROMPTING_TIMEOUT: "60"
+        PROMPTING_HEADERS: ""
+        CODE_DIRECTORY: "/app/codebase"
+        CODE_STAGING_DIRECTORY: "/app/codebase_staging"
+        FASTAPI_PORT: "5000"
+        REPROMPT_ON_CHANGE: "true"
+        KEYPOINT_NOTIFICATION_ENABLED: "true"
+        KEYPOINT_NOTIFICATION_ENDPOINT: "http://game-web-wrapper:8001/notify-of-event"
+        CODE_IGNORE_PATTERNS: "\"**/node_modules/\", \"**/dist/\", \".vscode/\", \".git/\""
+        CODE_INCLUDE_ONLY_PATTERNS: "\"*.ts\", \"*.png\""
+        CODE_BUILD_TESTING_ENABLE: "true"
+        CODE_BUILD_TESTING_ENDPOINT: "http://code-build-tester:2000/try-build"
+        CODE_BUILD_TESTING_TIMEOUT: "60"
+    volumes:
+      - snake-game-codebase:/app/codebase:rw
+      - snake-game-codebase-staging:/app/codebase_staging:rw
+    ports:
+      - "5000:5000"
+
+  game-farseer:
+    build:
+      context: ../game-farseer
+      dockerfile: Dockerfile
+      args:
+        HOST: 0.0.0.0
+        PORT: 3000
+        LLM_API_KEY: ""
+        LLM_URL: ""
+        LLM_MODEL: "gpt-4.1"
+        LLM_TEMPERATURE: 0.7
+        LLM_HEADERS: ""
+        CODE_OVERSEER_CONFIGURED: "true"
+        CODE_OVERSEER_ENDPOINT: "http://code-overseer:5000/code-change"
+        KEYPOINT_NOTIFICATION_ENABLED: "true"
+        KEYPOINT_NOTIFICATION_ENDPOINT: "http://game-web-wrapper:8001/notify-of-event"
+    ports:
+      - "3000:3000"
+
+  code-build-tester:
+    build:
+      context: ../code-build-tester
+      dockerfile: Dockerfile
+      target: base
+      args:
+        CODE_DIRECTORY: "/app/codebase"
+        CODE_STAGING_DIRECTORY: "/app/codebase_staging"
+        CODE_BUILD_DIRECTORY: "/app/codebase_build"
+        CODE_BUILDER_TYPE: "NPM_VITE"
+        FASTAPI_HOST: "0.0.0.0"
+        FASTAPI_PORT: 2000
+        KEYPOINT_NOTIFICATION_ENABLED: "true"
+        KEYPOINT_NOTIFICATION_ENDPOINT: "http://game-web-wrapper:8001/notify-of-event"
+    volumes:
+      - snake-game-codebase:/app/codebase:rw
+      - snake-game-codebase-staging:/app/codebase_staging:rw
+    ports:
+      - "2000:2000"
+
+  game-web-wrapper:
+    build:
+      context: ../game-web-wrapper
+      dockerfile: Dockerfile
+      args:
+        HOST: 0.0.0.0
+        PORT: 8001
+        STATIC_FILES_PATH: "/app/static"
+        UI_TEMPLATES_FILEPATH: "/app/ui_templates"
+        GAME_URL: "http://localhost:8000"
+    ports:
+      - "8001:8001"
+    depends_on:
+      - snake-game
+
+volumes:
+  snake-game-codebase:
+  snake-game-codebase-staging:
