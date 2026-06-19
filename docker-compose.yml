@@ -61,6 +61,7 @@ services:
         LLM_URL: ""
         LLM_MODEL: "gpt-4.1"
         LLM_TEMPERATURE: 0.7
+        LLM_TIMEOUT_SECONDS: 300
         LLM_HEADERS: ""
         CODE_OVERSEER_CONFIGURED: "true"
         CODE_OVERSEER_ENDPOINT: "http://code-overseer:5000/code-change"
