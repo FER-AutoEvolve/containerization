@@ -51,7 +51,7 @@ services:
         PORT: 3000
         LLM_API_KEY: ""
         LLM_URL: ""
-        LLM_MODEL: "gpt-5"
+        LLM_MODEL: ""
         LLM_TEMPERATURE: 0.2
         LLM_TIMEOUT_SECONDS: 300
         LLM_HEADERS: ""
@@ -82,6 +82,9 @@ services:
         FASTAPI_PORT: 2000
         KEYPOINT_NOTIFICATION_ENABLED: "false"
         KEYPOINT_NOTIFICATION_ENDPOINT: ""
+        EXPERIMENT_NOTIFICATION_ENABLED: "true"
+        EXPERIMENT_NOTIFICATION_ENDPOINT: "http://experiment-director:8002/notify"
+        EXPERIMENT_NOTIFICATION_COMPONENT_NAME: "CODE_BUILD_TESTER"
     volumes:
       - experiment-codebase:/app/codebase:rw
       - experiment-codebase-staging:/app/codebase_staging:rw
@@ -101,30 +104,10 @@ services:
         PRODUCTION_CODEBASE_DIR_PATH: "/app/shared/codebase"
         PRESERVED_CODEBASE_DIR_PATH: "/app/shared/preserved_codebase"
         DATA_ACCESS_DATABASE_PATH: "/app/shared/data/experiment_notifications.db"
-        GAME_TELEMETRY_PAYLOAD: |
-          "current_level_id": "level-success-001",
-          "next_level_id": "level-success-002",
-          "max_food_available": 5,
-          "start_time": "2026-01-01T10:00:00Z",
-          "end_time": "2026-01-01T10:01:10Z",
-          "average_time_to_food": 11.2,
-          "score": 5,
-          "total_food_collected": 5,
-          "total_distance_traveled": 118,
-          "total_turns": 20,
-          "turn_frequency": 0.1695,
-          "death_cause": null,
-          "path_efficiency": 0.79,
-          "is_level_successfully_completed": true,
-          "user_rated_difficulty": 5,
-          "snake_speed": 0.5,
-          "obstacles_count": 34,
-          "wall_pattern": "random",
-          "level_tile_map": [["EMPTY", "WALL"], ["SNAKE_HEAD", "FOOD"]],
-          "is_food_next_to_wall_at_death": false,
-          "average_riskiness": 0.24,
-          "best_food_directness": 0.88
+        GAME_TELEMETRY_PAYLOAD_FILE_PATH: "/app/telemetry/level_success_telemetry.json"
     volumes:
+      - ./level_success_telemetry.json:/app/telemetry/level_success_telemetry.json:ro
+      - ./level_failure_telemetry.json:/app/telemetry/level_failure_telemetry.json:ro
       - experiment-codebase:/app/shared/codebase:rw
       - experiment-director-preserved:/app/shared/preserved_codebase:rw
       - experiment-director-data:/app/shared/data:rw
@@ -136,5 +119,6 @@ volumes:
   experiment-codebase-staging:
   experiment-director-preserved:
   experiment-director-data:
+
 
 

@@ -1,5 +1,5 @@
 version: '3.8'
-name: fer-autoevolve-exp-gpt-oss-120b
+name: fer-autoevolve-exp-gpt-oss-120b-success
 
 services:
   code-overseer:
@@ -82,6 +82,9 @@ services:
         FASTAPI_PORT: 2000
         KEYPOINT_NOTIFICATION_ENABLED: "false"
         KEYPOINT_NOTIFICATION_ENDPOINT: ""
+        EXPERIMENT_NOTIFICATION_ENABLED: "true"
+        EXPERIMENT_NOTIFICATION_ENDPOINT: "http://experiment-director:8002/notify"
+        EXPERIMENT_NOTIFICATION_COMPONENT_NAME: "CODE_BUILD_TESTER"
     volumes:
       - experiment-codebase:/app/codebase:rw
       - experiment-codebase-staging:/app/codebase_staging:rw
@@ -101,33 +104,10 @@ services:
         PRODUCTION_CODEBASE_DIR_PATH: "/app/shared/codebase"
         PRESERVED_CODEBASE_DIR_PATH: "/app/shared/preserved_codebase"
         DATA_ACCESS_DATABASE_PATH: "/app/shared/data/experiment_notifications.db"
-        # Telemetry DTO placeholder aligned with snake-game/game-farseer telemetry fields.
-        # For the success scenario set is_level_successfully_completed=true and death_cause=null.
-        # For the failure scenario set is_level_successfully_completed=false and death_cause="wall" (or "self").
-        GAME_TELEMETRY_PAYLOAD: |
-          "current_level_id": "level-001",
-          "next_level_id": "level-002",
-          "max_food_available": 5,
-          "start_time": "2026-01-01T10:00:00Z",
-          "end_time": "2026-01-01T10:01:30Z",
-          "average_time_to_food": 12.5,
-          "score": 4,
-          "total_food_collected": 4,
-          "total_distance_traveled": 130,
-          "total_turns": 24,
-          "turn_frequency": 0.1846,
-          "death_cause": "wall",
-          "path_efficiency": 0.72,
-          "is_level_successfully_completed": false,
-          "user_rated_difficulty": 6,
-          "snake_speed": 0.5,
-          "obstacles_count": 34,
-          "wall_pattern": "random",
-          "level_tile_map": [["EMPTY", "WALL"], ["SNAKE_HEAD", "FOOD"]],
-          "is_food_next_to_wall_at_death": true,
-          "average_riskiness": 0.31,
-          "best_food_directness": 0.82
+        GAME_TELEMETRY_PAYLOAD_FILE_PATH: "/app/telemetry/level_success_telemetry.json"
     volumes:
+      - ./level_success_telemetry.json:/app/telemetry/level_success_telemetry.json:ro
+      - ./level_failure_telemetry.json:/app/telemetry/level_failure_telemetry.json:ro
       - experiment-codebase:/app/shared/codebase:rw
       - experiment-director-preserved:/app/shared/preserved_codebase:rw
       - experiment-director-data:/app/shared/data:rw
@@ -139,4 +119,6 @@ volumes:
   experiment-codebase-staging:
   experiment-director-preserved:
   experiment-director-data:
+
+
 
