@@ -1,0 +1,139 @@
+version: '3.8'
+name: fer-autoevolve-exp-gpt-oss-120b-success
+
+services:
+  code-overseer:
+    build:
+      context: ../code-overseer
+      dockerfile: Dockerfile
+      target: with_codebase
+      args:
+        CODEBASE_DESCRIPTION: "This snake game codebase is built with TypeScript and leverages Vite for fast development and bundling, Jest for unit testing, and ESLint for code linting. The architecture follows the Entity-Component-System (ECS) pattern, separating game logic into entities (game objects like the snake, food, and walls), components (data containers such as position, direction, and render information), and systems (logic processors that operate on entities with specific components, e.g., movement, collision, rendering, food spawning, and more).  The codebase employs the command pattern to encapsulate actions (such as moving the snake, growing, spawning food, marking food as eaten, increasing/decreasing score, and ending the game) and the factory pattern for creating entities and systems, promoting modularity and extensibility.  Core ECS implementation resides in `src/ECS` (including `Entity`, `Component`, `System`, and `EcsController`). Game entities are defined in `src/Entities`, with their associated data components in `src/Components`. Game logic systems are in `src/Systems`, now including advanced features such as game stats tracking and telemetry. Commands are encapsulated in `src/Commands`, supporting a wide range of game actions. Shared resources and managers (such as `App`, `EntityManager`, `LevelTileMap`, `GameStats`, and `Telemetry`) are in `src/Resources`.  Game sprites and images are stored in `/assets`, and unit tests for core logic are in the `tests` directory. Game settings are managed in `src/Settings.ts`.  The main file (`src/main.ts`) serves as the entry point, handling initial configuration, PixiJS application setup, texture loading, and DOM integration. The orchestration of game systems, entities, and resources is handled in `src/GameSetup.ts`, which is responsible for creating, initializing, and registering all core systems (rendering, map positioning, movement, snake movement, snake growing, food spawning, collision detection, end game logic, game stats tracking/rendering, and telemetry), entities (snake, food, walls), and resources with the ECS controller. Wall entities are generated along the edges of the tile map using helpers from `LevelSetup`.  The main game loop is established via the PixiJS ticker, updating all systems at regular intervals. Keyboard event listeners handle WASD input, translating key presses into movement commands for the snake.  This modular structure allows for easy extension of game features: new systems can be added by implementing the `System` interface and registering them in `src/GameSetup.ts`; new entities and components can be defined and managed through the entity manager and factories. The ECS controller coordinates the update cycle, ensuring that all systems operate in the correct order and interact with the appropriate entities and resources.  **IMPORTANT:** All new systems/entities MUST be registered in `src/GameSetup.ts`."
+        CODE_COMMAND_STRATEGY: "update_file"
+        PROMPTING_PROVIDER: "gpt_oss_120b"
+        PROMPTING_URL: ""
+        PROMPTING_API_KEY: ""
+        PROMPTING_MODEL: ""
+        PROMPTING_TEMPERATURE: "0.2"
+        PROMPTING_MAX_TOKENS: "100000"
+        PROMPTING_TOP_P: "1.0"
+        PROMPTING_TIMEOUT: "120"
+        PROMPTING_HEADERS: ""
+        CODE_DIRECTORY: "/app/codebase"
+        CODE_STAGING_DIRECTORY: "/app/codebase_staging"
+        FASTAPI_PORT: "5000"
+        REPROMPT_ON_CHANGE: "true"
+        KEYPOINT_NOTIFICATION_ENABLED: "false"
+        KEYPOINT_NOTIFICATION_ENDPOINT: ""
+        EXPERIMENT_NOTIFICATION_ENABLED: "true"
+        EXPERIMENT_NOTIFICATION_ENDPOINT: "http://experiment-director:8002/notify"
+        EXPERIMENT_NOTIFICATION_COMPONENT_NAME: "CODE_OVERSEER"
+        CODE_IGNORE_PATTERNS: "\"**/node_modules/\", \"**/dist/\", \".vscode/\", \".git/\""
+        CODE_INCLUDE_ONLY_PATTERNS: "\"*.ts\", \"*.png\""
+        CODE_BUILD_TESTING_ENABLE: "true"
+        CODE_BUILD_TESTING_ENDPOINT: "http://code-build-tester:2000/try-build"
+        CODE_BUILD_TESTING_TIMEOUT: "60"
+    volumes:
+      - experiment-codebase:/app/codebase:rw
+      - experiment-codebase-staging:/app/codebase_staging:rw
+    ports:
+      - "5000:5000"
+    depends_on:
+      - code-build-tester
+      - experiment-director
+
+  game-farseer:
+    build:
+      context: ../game-farseer
+      dockerfile: Dockerfile
+      args:
+        HOST: 0.0.0.0
+        PORT: 3000
+        LLM_API_KEY: ""
+        LLM_URL: ""
+        LLM_MODEL: ""
+        LLM_TEMPERATURE: 0.2
+        LLM_TIMEOUT_SECONDS: 300
+        LLM_HEADERS: ""
+        CODE_OVERSEER_CONFIGURED: "true"
+        CODE_OVERSEER_ENDPOINT: "http://code-overseer:5000/code-change"
+        KEYPOINT_NOTIFICATION_ENABLED: "false"
+        KEYPOINT_NOTIFICATION_ENDPOINT: ""
+        EXPERIMENT_NOTIFICATION_ENABLED: "true"
+        EXPERIMENT_NOTIFICATION_ENDPOINT: "http://experiment-director:8002/notify"
+        EXPERIMENT_NOTIFICATION_COMPONENT_NAME: "GAME_FARSEER"
+    ports:
+      - "3000:3000"
+    depends_on:
+      - code-overseer
+      - experiment-director
+
+  code-build-tester:
+    build:
+      context: ../code-build-tester
+      dockerfile: Dockerfile
+      target: with_codebase
+      args:
+        CODE_DIRECTORY: "/app/codebase"
+        CODE_STAGING_DIRECTORY: "/app/codebase_staging"
+        CODE_BUILD_DIRECTORY: "/app/codebase_build"
+        CODE_BUILDER_TYPE: "NPM_VITE"
+        FASTAPI_HOST: "0.0.0.0"
+        FASTAPI_PORT: 2000
+        KEYPOINT_NOTIFICATION_ENABLED: "false"
+        KEYPOINT_NOTIFICATION_ENDPOINT: ""
+    volumes:
+      - experiment-codebase:/app/codebase:rw
+      - experiment-codebase-staging:/app/codebase_staging:rw
+    ports:
+      - "2000:2000"
+
+  experiment-director:
+    build:
+      context: ../experiment-director
+      dockerfile: Dockerfile
+      args:
+        FASTAPI_PORT: "8002"
+        EXPERIMENT_ID: "gpt_oss_120b_success"
+        EXPERIMENT_DESCRIPTION: "Success telemetry experiment using gpt_oss_120b"
+        EXPERIMENT_NUM_OF_ITERATIONS: "10"
+        FARSEER_ENDPOINT: "http://game-farseer:3000/suggest-level"
+        PRODUCTION_CODEBASE_DIR_PATH: "/app/shared/codebase"
+        PRESERVED_CODEBASE_DIR_PATH: "/app/shared/preserved_codebase"
+        DATA_ACCESS_DATABASE_PATH: "/app/shared/data/experiment_notifications.db"
+        GAME_TELEMETRY_PAYLOAD: |
+          "current_level_id": "level-success-001",
+          "next_level_id": "level-success-002",
+          "max_food_available": 5,
+          "start_time": "2026-01-01T10:00:00Z",
+          "end_time": "2026-01-01T10:01:10Z",
+          "average_time_to_food": 11.2,
+          "score": 5,
+          "total_food_collected": 5,
+          "total_distance_traveled": 118,
+          "total_turns": 20,
+          "turn_frequency": 0.1695,
+          "death_cause": null,
+          "path_efficiency": 0.79,
+          "is_level_successfully_completed": true,
+          "user_rated_difficulty": 5,
+          "snake_speed": 0.5,
+          "obstacles_count": 34,
+          "wall_pattern": "random",
+          "level_tile_map": [["EMPTY", "WALL"], ["SNAKE_HEAD", "FOOD"]],
+          "is_food_next_to_wall_at_death": false,
+          "average_riskiness": 0.24,
+          "best_food_directness": 0.88
+    volumes:
+      - experiment-codebase:/app/shared/codebase:rw
+      - experiment-director-preserved:/app/shared/preserved_codebase:rw
+      - experiment-director-data:/app/shared/data:rw
+    ports:
+      - "8002:8002"
+
+volumes:
+  experiment-codebase:
+  experiment-codebase-staging:
+  experiment-director-preserved:
+  experiment-director-data:
+
