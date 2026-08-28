@@ -13,7 +13,7 @@ services:
         PROMPTING_PROVIDER: "openai"
         PROMPTING_URL: ""
         PROMPTING_API_KEY: ""
-        PROMPTING_MODEL: ""
+        PROMPTING_MODEL: "gpt-4.1"
         PROMPTING_TEMPERATURE: "0.2"
         PROMPTING_MAX_TOKENS: "100000"
         PROMPTING_TOP_P: "1.0"
@@ -51,7 +51,7 @@ services:
         PORT: 3000
         LLM_API_KEY: ""
         LLM_URL: ""
-        LLM_MODEL: ""
+        LLM_MODEL: "gpt-4.1"
         LLM_TEMPERATURE: 0.2
         LLM_TIMEOUT_SECONDS: 300
         LLM_HEADERS: ""

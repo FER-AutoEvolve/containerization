@@ -13,7 +13,7 @@ services:
         PROMPTING_PROVIDER: "openai"
         PROMPTING_URL: ""
         PROMPTING_API_KEY: ""
-        PROMPTING_MODEL: ""
+        PROMPTING_MODEL: "gpt-5"
         PROMPTING_TEMPERATURE: "0.2"
         PROMPTING_MAX_TOKENS: "100000"
         PROMPTING_TOP_P: "1.0"
@@ -51,14 +51,14 @@ services:
         PORT: 3000
         LLM_API_KEY: ""
         LLM_URL: ""
-        LLM_MODEL: ""
+        LLM_MODEL: "gpt-5"
         LLM_TEMPERATURE: 0.2
         LLM_TIMEOUT_SECONDS: 300
         LLM_HEADERS: ""
         CODE_OVERSEER_CONFIGURED: "true"
         CODE_OVERSEER_ENDPOINT: "http://code-overseer:5000/code-change"
         KEYPOINT_NOTIFICATION_ENABLED: "false"
-        KEYPOINT_NOTIFICATION_ENDPOINT: ""
+        KEYPOINT_NOTIFICATION_ENDPOINT: "http://experiment-director:8002/notify"
         EXPERIMENT_NOTIFICATION_ENABLED: "true"
         EXPERIMENT_NOTIFICATION_ENDPOINT: "http://experiment-director:8002/notify"
         EXPERIMENT_NOTIFICATION_COMPONENT_NAME: "GAME_FARSEER"
@@ -81,7 +81,7 @@ services:
         FASTAPI_HOST: "0.0.0.0"
         FASTAPI_PORT: 2000
         KEYPOINT_NOTIFICATION_ENABLED: "false"
-        KEYPOINT_NOTIFICATION_ENDPOINT: ""
+        KEYPOINT_NOTIFICATION_ENDPOINT: "http://experiment-director:8002/notify"
     volumes:
       - experiment-codebase:/app/codebase:rw
       - experiment-codebase-staging:/app/codebase_staging:rw
@@ -136,5 +136,4 @@ volumes:
   experiment-codebase-staging:
   experiment-director-preserved:
   experiment-director-data:
-
 
